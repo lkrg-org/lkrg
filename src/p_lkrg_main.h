@@ -162,11 +162,28 @@ static inline unsigned long get_random_long(void) {
 #endif
 
 /*
- * The flag that tells task_work_add() how to notify the task, which has the
- * value of the kernel's TWA_RESUME. The kernel's name isn't used since older
- * kernels don't have it (see p_task_work_add in p_lkrg_global_syms).
+ * The flags that tell task_work_add() how to notify the task, which have the
+ * values of the kernel's TWA_RESUME and TWA_SIGNAL. The kernel's names aren't
+ * used since older kernels don't have them (see p_task_work_add in
+ * p_lkrg_global_syms). P_TWA_SIGNAL is only defined on the kernels where
+ * TWA_SIGNAL can be used.
+ *
+ * TWA_SIGNAL makes a task run its pending task works soon instead of whenever
+ * it next returns to userspace. From 5.11 on, it sets TIF_NOTIFY_SIGNAL and
+ * wakes the task up like a signal would, with no signal to deliver. Before
+ * that, it doesn't exist or it takes the task's sighand lock, which
+ * p_dump_group() already holds when it adds the task works.
+ *
+ * It's left unused on 5.12 and 5.13, where some of io_uring's threads never
+ * clear TIF_NOTIFY_SIGNAL and would spin forever with it set. The 5.10 stable
+ * series qualifies from 5.10.162 on, which took 5.15's io_uring together with
+ * the TWA_SIGNAL that it depends on.
  */
 #define P_TWA_RESUME 1
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,14,0) || \
+ (LINUX_VERSION_CODE >= KERNEL_VERSION(5,10,162) && LINUX_VERSION_CODE < KERNEL_VERSION(5,12,0))
+#define P_TWA_SIGNAL 2
+#endif
 
 #define nitems(val)      (sizeof(val) / sizeof(val[0]))
 
@@ -204,9 +221,6 @@ typedef struct _p_lkrg_global_conf_structure {
 typedef struct _p_lkrg_global_symbols_structure {
 
    unsigned long (*p_kallsyms_lookup_name)(const char *name);
-   unsigned int *p_freeze_timeout_msecs;
-   int (*p_freeze_processes)(void);
-   void (*p_thaw_processes)(void);
 #if !defined(CONFIG_ARM64)
    void (*p_flush_tlb_all)(void);
 #endif
@@ -310,6 +324,9 @@ typedef struct _p_lkrg_global_symbols_structure {
    struct callback_head *(*p_task_work_cancel_func)(struct task_struct *task,
                                                     task_work_func_t func);
    void (*p_synchronize_rcu_tasks)(void);
+#ifndef P_TWA_SIGNAL
+   void (*p_signal_wake_up_state)(struct task_struct *t, unsigned int state);
+#endif
 
 } p_lkrg_global_syms;
 
@@ -422,8 +439,6 @@ extern p_ro_page p_ro;
    extern type call_##name(__VA_ARGS__);
 
 GENERATE_CALL_FUNC_PROTO(unsigned long, p_kallsyms_lookup_name, const char *name)
-GENERATE_CALL_FUNC_PROTO(int, p_freeze_processes, void)
-GENERATE_CALL_FUNC_PROTO(void, p_thaw_processes, void)
 #if !defined(CONFIG_ARM64)
  GENERATE_CALL_FUNC_PROTO(void, p_flush_tlb_all, void)
 #endif
@@ -470,6 +485,9 @@ GENERATE_CALL_FUNC_PROTO(int, p_kallsyms_on_each_symbol,
 GENERATE_CALL_FUNC_PROTO(int, p_task_work_add, struct task_struct *, struct callback_head *, int)
 GENERATE_CALL_FUNC_PROTO(struct callback_head *, p_task_work_cancel_func, struct task_struct *, task_work_func_t)
 GENERATE_CALL_FUNC_PROTO(void, p_synchronize_rcu_tasks, void)
+#ifndef P_TWA_SIGNAL
+ GENERATE_CALL_FUNC_PROTO(void, p_signal_wake_up_state, struct task_struct *, unsigned int)
+#endif
 
 #define P_SYM_CALL(name, ...) \
    call_##name(__VA_ARGS__)
