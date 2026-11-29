@@ -22,8 +22,9 @@ jobs:
                       --security-opt seccomp=unconfined \
                       -v ${{ github.workspace }}:/workspace \
                       -w /workspace fedora:rawhide bash -ex -c '
-                          cat /etc/os-release
+                          dnf upgrade -y --refresh
                           dnf install --exclude=linux-firmware -y kernel kernel-devel gcc make elfutils-libelf-devel awk
+                          cat /etc/os-release
                           export KERNELRELEASE=$(ls /lib/modules)
                           echo "::notice title=Kernel version::$KERNELRELEASE"
                           echo "::group::Building LKRG for $KERNELRELEASE 🏃"
