@@ -77,6 +77,9 @@ static int p_arch_static_call_transform_entry(struct kretprobe_instance *p_ri, s
                   break;
                }
             }
+
+            if (p_tmp == p_db.p_module_list_nr)
+               p_module1 = NULL;
          } else {
             p_module1 = NULL;
          }
@@ -111,6 +114,9 @@ static int p_arch_static_call_transform_entry(struct kretprobe_instance *p_ri, s
                   break;
                }
             }
+
+            if (p_tmp == p_db.p_module_list_nr)
+               p_module2 = NULL;
          } else {
             p_module2 = NULL;
          }
