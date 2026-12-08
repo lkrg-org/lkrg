@@ -76,7 +76,7 @@ static int p_arch_jump_label_transform_apply_entry(struct kretprobe_instance *p_
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0) || \
     defined(P_LKRG_KERNEL_RHEL_VAR_LEN_JUMP_LABEL)
                   (unsigned long)p_tmp->rel_addr +
-                  (unsigned long)p_db.kernel_stext.p_addr;
+                  (unsigned long)P_SYM(p__stext);
 #else
                   (unsigned long)p_tmp->addr;
 #endif
