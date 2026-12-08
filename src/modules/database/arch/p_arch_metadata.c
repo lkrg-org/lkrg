@@ -81,6 +81,7 @@ int p_register_arch_metadata(void) {
    P_SYM_INIT(tp_vec)
    P_SYM_INIT(tp_vec_nr)
 #endif
+   P_SYM_INIT(_stext)
 
    /*
     * This is not an arch specific hook, but it's a good place to register it
