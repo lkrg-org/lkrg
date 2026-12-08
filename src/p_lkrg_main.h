@@ -240,6 +240,7 @@ typedef struct _p_lkrg_global_symbols_structure {
    p_text_poke_loc *p_tp_vec;
    int *p_tp_vec_nr;
 #endif
+   char *p__stext;
 #endif
 #if defined(CONFIG_DYNAMIC_DEBUG)
    struct list_head *p_ddebug_tables;
