@@ -44,6 +44,7 @@
 #include <linux/usb.h>
 #include <linux/acpi.h>
 #include <linux/profile.h>
+#include <linux/task_work.h>
 
 #include <linux/kprobes.h>
 #include <linux/namei.h>
@@ -153,6 +154,13 @@ static inline unsigned long get_random_long(void) {
  (LINUX_VERSION_CODE >= KERNEL_VERSION(4,14,233) && LINUX_VERSION_CODE < KERNEL_VERSION(4,15,0))
 #define P_LKRG_UNEXPORTED_MODULE_ADDRESS
 #endif
+
+/*
+ * The flag that tells task_work_add() how to notify the task, which has the
+ * value of the kernel's TWA_RESUME. The kernel's name isn't used since older
+ * kernels don't have it (see p_task_work_add in p_lkrg_global_syms).
+ */
+#define P_TWA_RESUME 1
 
 #define nitems(val)      (sizeof(val) / sizeof(val[0]))
 
@@ -275,6 +283,26 @@ typedef struct _p_lkrg_global_symbols_structure {
 #endif
    struct module *p_find_me;
    unsigned int p_state_init;
+
+   /*
+    * There are three variants for the type of the notify argument to
+    * task_work_add(): bool, int, and enum task_work_notify_mode. On newer
+    * kernels which have either int or enum task_work_notify_mode, we want to
+    * pass TWA_RESUME. On older kernels which have bool, we want to pass true.
+    * As it happens, TWA_RESUME is 1, so we can use a single prototype that's
+    * compatible with all variants by just using int. These changes to the type
+    * of the notify argument were backported to stable kernels, so it would be
+    * difficult to try and create a kernel version #if check for the right type.
+    *
+    * Always using int is safe because bool, int, and enum are all passed
+    * interchangeably in function calls on every Linux arch. An enum is the same
+    * size as an int since the kernel doesn't use -fshort-enums, so passing 1 as
+    * an int works whether the function takes a bool, int, or enum.
+    */
+   int (*p_task_work_add)(struct task_struct *task, struct callback_head *work,
+                          int notify);
+   struct callback_head *(*p_task_work_cancel_func)(struct task_struct *task,
+                                                    task_work_func_t func);
 
 } p_lkrg_global_syms;
 
@@ -432,6 +460,8 @@ GENERATE_CALL_FUNC_PROTO(int, p_kallsyms_on_each_symbol,
 #if defined(CONFIG_OPTPROBES)
  GENERATE_CALL_FUNC_PROTO(void, p_wait_for_kprobe_optimizer, void)
 #endif
+GENERATE_CALL_FUNC_PROTO(int, p_task_work_add, struct task_struct *, struct callback_head *, int)
+GENERATE_CALL_FUNC_PROTO(struct callback_head *, p_task_work_cancel_func, struct task_struct *, task_work_func_t)
 
 #define P_SYM_CALL(name, ...) \
    call_##name(__VA_ARGS__)

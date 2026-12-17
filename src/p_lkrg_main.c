@@ -138,6 +138,8 @@ GENERATE_CALL_FUNC(int, p_kallsyms_on_each_symbol, int (*fn)(void *, const char 
 #if defined(CONFIG_OPTPROBES)
  GENERATE_CALL_FUNC(void, p_wait_for_kprobe_optimizer, void)
 #endif
+GENERATE_CALL_FUNC(int, p_task_work_add, struct task_struct *, struct callback_head *, int)
+GENERATE_CALL_FUNC(struct callback_head *, p_task_work_cancel_func, struct task_struct *, task_work_func_t)
 #pragma GCC diagnostic pop
 #endif
 
@@ -556,6 +558,16 @@ static int __init p_lkrg_register(void) {
 #if defined(CONFIG_OPTPROBES)
    P_SYM_INIT(wait_for_kprobe_optimizer)
 #endif
+   P_SYM_INIT(task_work_add)
+
+   /*
+    * task_work_cancel_func() is called task_work_cancel() in older kernels.
+    * Attempt to find task_work_cancel_func() first since newer kernels also
+    * have task_work_cancel() which does something different. If that fails,
+    * then try to find task_work_cancel().
+    */
+   if (!P_SYM_INIT_NO_ERROR(task_work_cancel_func))
+      P_SYM_INIT_VAR(task_work_cancel_func, task_work_cancel)
 
    // Freeze all non-kernel processes
    p_freeze_userspace();
