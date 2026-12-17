@@ -443,11 +443,28 @@ GENERATE_CALL_FUNC_PROTO(int, p_kallsyms_on_each_symbol,
 
 #endif
 
-#define P_SYM_INIT(sym) \
-   if (!(P_SYM(p_ ## sym) = (typeof(P_SYM(p_ ## sym)))P_SYM_CALL(p_kallsyms_lookup_name, #sym))) { \
-      p_print_log(P_LOG_FATAL, "Can't find '" #sym "'"); \
+/*
+ * The # and ## operations are done in the outermost macro layer so that a
+ * symbol name which is also a kernel macro (e.g., synchronize_rcu_tasks() when
+ * CONFIG_TASKS_RCU is disabled) won't get expanded into a different name.
+ */
+#define __P_SYM_INIT_NO_ERROR(p_var, sym_str) \
+   (P_SYM(p_var) = (typeof(P_SYM(p_var)))P_SYM_CALL(p_kallsyms_lookup_name, sym_str))
+
+#define P_SYM_INIT_NO_ERROR(sym) \
+   __P_SYM_INIT_NO_ERROR(p_ ## sym, #sym)
+
+#define __P_SYM_INIT(p_var, sym_str) \
+   if (!__P_SYM_INIT_NO_ERROR(p_var, sym_str)) { \
+      p_print_log(P_LOG_FATAL, "Can't find '" sym_str "'"); \
       goto p_sym_error; \
    }
+
+#define P_SYM_INIT_VAR(var, sym) \
+   __P_SYM_INIT(p_ ## var, #sym)
+
+#define P_SYM_INIT(sym) \
+   __P_SYM_INIT(p_ ## sym, #sym)
 
 /*
  * LKRG counter lock
