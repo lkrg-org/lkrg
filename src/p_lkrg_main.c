@@ -140,6 +140,7 @@ GENERATE_CALL_FUNC(int, p_kallsyms_on_each_symbol, int (*fn)(void *, const char 
 #endif
 GENERATE_CALL_FUNC(int, p_task_work_add, struct task_struct *, struct callback_head *, int)
 GENERATE_CALL_FUNC(struct callback_head *, p_task_work_cancel_func, struct task_struct *, task_work_func_t)
+GENERATE_CALL_FUNC(void, p_synchronize_rcu_tasks, void)
 #pragma GCC diagnostic pop
 #endif
 
@@ -568,6 +569,12 @@ static int __init p_lkrg_register(void) {
     */
    if (!P_SYM_INIT_NO_ERROR(task_work_cancel_func))
       P_SYM_INIT_VAR(task_work_cancel_func, task_work_cancel)
+
+   /*
+    * synchronize_rcu_tasks() only exists when CONFIG_TASKS_RCU=y, so it's
+    * optional. See the comment in p_ed_task_work_exit() for how it's used.
+    */
+   P_SYM_INIT_NO_ERROR(synchronize_rcu_tasks);
 
    // Freeze all non-kernel processes
    p_freeze_userspace();

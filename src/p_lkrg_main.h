@@ -309,6 +309,7 @@ typedef struct _p_lkrg_global_symbols_structure {
                           int notify);
    struct callback_head *(*p_task_work_cancel_func)(struct task_struct *task,
                                                     task_work_func_t func);
+   void (*p_synchronize_rcu_tasks)(void);
 
 } p_lkrg_global_syms;
 
@@ -468,6 +469,7 @@ GENERATE_CALL_FUNC_PROTO(int, p_kallsyms_on_each_symbol,
 #endif
 GENERATE_CALL_FUNC_PROTO(int, p_task_work_add, struct task_struct *, struct callback_head *, int)
 GENERATE_CALL_FUNC_PROTO(struct callback_head *, p_task_work_cancel_func, struct task_struct *, task_work_func_t)
+GENERATE_CALL_FUNC_PROTO(void, p_synchronize_rcu_tasks, void)
 
 #define P_SYM_CALL(name, ...) \
    call_##name(__VA_ARGS__)
